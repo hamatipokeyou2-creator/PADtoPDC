@@ -69,14 +69,22 @@ with sync_playwright() as p:
   t.evaluate("a=>setImage(fixture(...a))",a)
   t.wait_for_selector('#qrimg[src]',timeout=3000)
   assert t.is_hidden("#qrstatus")
-  assert t.locator("#qrmode").input_value()=="L0"
-  rows=t.evaluate("""()=>build().split('}').slice(1).map(row=>Object.fromEntries(row.split(',').map(k=>[parseInt(k.slice(0,2),36),parseInt(k.slice(2),36)])))""")
+  assert t.locator("#qrmode").input_value()=="J2"
+  assert t.locator("#mask394").input_value()=="auto"
+  assert t.evaluate("""()=>{const q=new QRCode(-1,0);const text=build();q.addData(text);q.make();
+   q.makeImpl(false,Number($('original393').download.match(/mask([0-7])/)[1]));return check395(q,text)}""")
+  rows=t.evaluate("""()=>build().split('}').slice(1).map(row=>!row?{}:Object.fromEntries(row.split(',').map(k=>[parseInt(k.slice(0,2),36),parseInt(k.slice(2),36)])))""")
   for i,row in enumerate(rows):
    active=i<=n or (i==5 and h)
-   assert row['0']==(1201+i if active else 0),row
-   assert row['9']==(1301+i if i in gear else 0),row
-   if active:assert [row[str(k)] for k in [3,4,5,6]]==[120,297,297,297]
-   if i in gear:assert [row[str(k)] for k in [10,11,12,13]]==[99]*4
+   if not active:
+    assert row=={},row
+    continue
+   assert row['0']==1201+i,row
+   assert row['15']==i,row
+   assert ('9' in row)==(i in gear),row
+   assert row.get('9',0)==(1301+i if i in gear else 0),row
+   if active:assert [row[str(k)] for k in [3,4,5,6]]==[[120,50,99,50,120,120][i],297,297,297]
+   if i in gear:assert [row[str(k)] for k in [10,11,12,13]]==[50 if i==5 else 99,99,99,99]
  t.evaluate('()=>setImage(canvas(720,1280))')
  assert t.locator('#id5_1').count()==0
 
