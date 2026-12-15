@@ -2,11 +2,11 @@
 *{box-sizing:border-box}body{margin:0;background:#f3f5f7;color:#17232e;font:15px system-ui,-apple-system,sans-serif}main{max-width:760px;margin:auto;padding:18px 14px 40px}h1{font-size:28px;margin:6px 0}h2{font-size:18px;margin:0 0 12px}p{line-height:1.55;margin:8px 0}section{background:white;border:1px solid #dce2e6;border-radius:14px;padding:15px;margin:14px 0}button,.filebtn{border:1px solid #cad4dc;border-radius:9px;background:#fff;padding:11px 13px;color:#183447;font:inherit;cursor:pointer;display:inline-block;text-align:center}button.primary,.filebtn.primary{background:#12665b;color:white;border:0}button:disabled{opacity:.45;cursor:default}button, input{min-height:42px}input[type=number]{width:100%;border:1px solid #cbd5db;border-radius:7px;font:inherit;padding:7px;min-width:0}input[type=file]{display:none}label{font-size:13px}small,.muted{color:#546573;font-size:13px}.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.slot{display:grid;grid-template-columns:32px 1fr 1fr;gap:8px;align-items:start;border-top:1px solid #e4e8eb;padding:10px 0}.cell{display:grid;grid-template-columns:45px minmax(0,1fr);gap:6px;align-items:center}.cell img{width:45px;height:45px;object-fit:contain;background:#eef1f4;border-radius:5px}.choices{grid-column:1/-1;display:flex;gap:3px;flex-wrap:wrap}.choices button{font-size:12px;padding:4px 6px;min-height:30px}.warn{color:#a14816}.ok{color:#12665b}.slot details{grid-column:2/4}.settings{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.settings label{display:flex;flex-direction:column}.preview{width:100%;max-width:360px;display:block;margin:10px auto;touch-action:pan-y}.preview[hidden]{display:none}#qrimg{display:block;width:min(100%,380px);margin:12px auto;image-rendering:pixelated}#qrimg:not([src]){display:none}progress{width:100%}summary{cursor:pointer}.full{width:100%}#status{white-space:pre-line}footer{font-size:12px;color:#637480} @media(max-width:380px){main{padding:12px 8px}.cell{grid-template-columns:36px 1fr}.cell img{width:36px;height:36px}.slot{gap:5px;grid-template-columns:25px 1fr 1fr}}
 .helper-slot>.cell{grid-column:2/4}.helper-slot .settings{grid-template-columns:repeat(2,minmax(0,1fr))}
 .input-error{border:2px solid #c62828!important;background:#fff3f3!important;color:#951b1b!important}.slot.has-errors{background:#fff9f9;border-left:3px solid #c62828;padding-left:6px}.slot-error{grid-column:2/4;color:#a61b1b;font-size:13px;font-weight:600;margin:0}.slot-error[hidden],#inputissues[hidden]{display:none}#inputissues{border:1px solid #e6b4b4;background:#fff4f4;border-radius:9px;padding:10px;margin:10px 0;color:#981b1b}#inputissues p{margin:0 0 6px;font-weight:600}#inputissues button{border-color:#e6b4b4;color:#981b1b;padding:7px 9px;min-height:34px;font-size:13px}input.input-error::placeholder{color:#a61b1b}details.has-errors summary{color:#a61b1b}#qrstatus.qr-error{color:#a61b1b;font-weight:600}.empty-crop:not([src]){visibility:hidden}#filldefaults{background:#12665b;color:#fff;border-color:#12665b;font-size:14px;min-height:42px;margin-top:9px}#fallbacknote{color:#80501a;background:#fff7e8;border-radius:8px;padding:8px 10px;font-size:13px}#fallbacknote[hidden]{display:none}.provisional{background:#fff7e8!important;border-color:#c69c54!important}
-</style></head><body><main><header><h1>PAD → PDC</h1><p class="muted">編成スクリーンショットからPDC用QRコードを作成</p></header>
+#qrstatus:empty{display:none}</style></head><body><main><header><h1>PAD → PDC</h1><p class="muted">編成スクリーンショットからPDC用QRコードを作成</p></header>
 <section><h2>1. 編成画像・クリアリザルト</h2><div class="actions"><label class="filebtn primary">写真を選択<input id="imagefile" disabled type="file" accept="image/*"></label><label>画面の種類 <select id="screenMode" style="font:inherit;padding:8px;border-radius:8px"><option value="auto">自動判別</option><option value="team">通常編成</option><option value="result">クリアリザルト</option></select></label><button id="calibrate" disabled>通常編成の範囲調整</button></div><canvas id="preview" class="preview" hidden></canvas><small id="hint">チーム編成またはプレイ結果のスクリーンショットを選択してください。</small></section>
-<section><h2>2. 画像辞書</h2><p id="packedstatus" role="status">画像辞書を読み込み中…</p><p id="dictionaryinfo" class="muted"></p></section>
+<section><h2>2. 画像辞書</h2><p id="packedstatus" role="status">ブラウザで開くと読み込みが始まります。</p><p id="dictionaryinfo" class="muted"></p></section>
 <section><h2>3. 編成の確認</h2><p class="muted">第一候補を自動入力します。候補をタップすると修正できます。空き枠・未装備は0。赤い×印のアシストは無効として未装備にします。リザルトでは助っ人のアシストも読み取ります。</p><div class="slot"><span></span><small>本体</small><small>アシスト</small></div><div id="inputissues" role="status" aria-live="polite" hidden><p id="issuecount"></p><div id="issuelinks" class="actions"></div><button id="filldefaults" type="button">不備を仮の値で一括補完</button><small style="display:block;margin-top:5px">本体Lv120・＋891、番号不明は未設定（0）。正常な入力値は維持します。</small></div><p id="fallbacknote" role="status" hidden></p><div id="slots"></div><div class="actions" style="margin-top:12px"><button id="recognize" disabled>再認識</button><button id="learn" disabled>修正結果を端末に保存</button></div><p id="status" role="status" class="muted"></p></section>
-<section><h2>4. PDC用QRコード</h2><p class="muted">画像認識が完了すると自動表示されます。入力を修正するとQRも自動更新されます。</p><img id="qrimg" alt="生成したPDC用QRコード"><div class="actions"><button id="save" disabled>PNG保存</button><button id="share" disabled>共有</button><button id="copy" disabled>文字列コピー</button></div><p class="muted">バッジ未設定（PDC側で設定）。潜在・超覚醒なし。アシストはLv99・＋297、PDC側で上限補正。通常編成では助っ人のアシストは未装備固定。本体の合計＋は3能力へ均等配分（端数はHP、攻撃の順）。通常編成の助っ人とリザルトの全員はLv120・＋891の仮値。QR画像を保存してPDCに読み込んでください。</p><p id="qrstatus" role="status" class="muted" aria-live="polite">編成画像を選択してください。</p></section><footer>v3.6・非公式のファン制作補助ツール。ゲーム画像の権利は各権利者に帰属します。画像辞書の参照元：<a href="https://github.com/Mapaler/PADDashFormation">P&amp;D Dash Formation</a>。スクリーンショットは外部に送信しません。</footer></main><script>
+<section><h2>4. PDC用QRコード</h2><p class="muted">画像認識が完了すると自動表示されます。入力を修正するとQRも自動更新されます。</p><p id="photoHint" class="muted" role="status">QR画像を長押しして「写真に保存」または「画像を保存」を選んでください。PCでは右クリックで保存できます。</p><img style="-webkit-touch-callout:default" id="qrimg" alt="生成したPDC用QRコード"><details id="qrOptions"><summary>QRを読み込めない場合</summary><label>生成方式を変更<br><select id="qrmode" style="font-size:16px;padding:8px;max-width:100%"><option value="L0">標準</option><option value="L5">予備</option><option value="M0">誤り訂正M・マスク0</option><option value="M2">誤り訂正M・マスク2</option></select></label></details><p id="qrstatus" role="status" class="muted" aria-live="polite">編成画像を選択してください。</p></section><footer>v3.7・非公式のファン制作補助ツール。ゲーム画像の権利は各権利者に帰属します。画像辞書の参照元：<a href="https://github.com/Mapaler/PADDashFormation">P&amp;D Dash Formation</a>。スクリーンショットは外部に送信しません。</footer></main><script>
 const QRCode=(()=>{const mods={"QR8bitByte":function(require,module,exports){
 var QRMode = require('./QRMode');
 
@@ -865,7 +865,7 @@ QRCode.prototype = {
 			}
 			this.typeNumber = typeNumber;
 		}
-		this.makeImpl(false, this.getBestMaskPattern() );
+		this.makeImpl(false, Number(document.getElementById('qrmode').value[1]));
 	},
 	
 	makeImpl : function(test, maskPattern) {
@@ -1164,6 +1164,7 @@ QRCode.createData = function(typeNumber, errorCorrectLevel, dataList) {
 	}
 
 	// padding
+	if (buffer.getLengthInBits() % 8 === 0 && buffer.getLengthInBits() + 8 <= totalDataCount * 8) buffer.put(0,8); // Match B encoder padding
 	while (buffer.getLengthInBits() % 8 !== 0) {
 		buffer.putBit(false);
 	}
@@ -1257,7 +1258,7 @@ const SEEDS=[{"kind":"any","id":14333,"src":"data:image/png;base64,iVBORw0KGgoAA
 const $=id=>document.getElementById(id), pause=()=>new Promise(r=>setTimeout(r,0));
 const MAIN=[[43,516,164,637],[215,516,336,637],[342,516,463,637],[468,516,589,637],[594,516,715,637],[635,390,720,475]], ASSIST=[[72,603,135,666],[246,603,309,666],[372,603,435,666],[498,603,561,666],[625,603,688,666],null];
 const KINDS=['main','assist','helper'], N=24;
-const banks={main:[],assist:[],helper:[]};let image=null,panel=null,crops=[],rows=[],busy=false,calibrating=false,drag=null,qrBlob=null,payload='',db=null,seedIds=new Set();
+const banks={main:[],assist:[],helper:[]};let image=null,panel=null,crops=[],rows=[],busy=false,calibrating=false,drag=null,db=null,seedIds=new Set();
 function canvas(w,h){let c=document.createElement('canvas');c.width=w;c.height=h;return c}function loadImage(src){return new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>reject(Error('画像を開けません'));i.src=src})}async function fromBlob(blob){let u=URL.createObjectURL(blob);try{return await loadImage(u)}finally{URL.revokeObjectURL(u)}}
 const featCanvas=canvas(N,N),fc=featCanvas.getContext('2d',{willReadFrequently:true});
 function feature(im,kind,scale=1,bg=40){fc.fillStyle=`rgb(${bg},${bg},${bg})`;fc.fillRect(0,0,N,N);let w=N*scale;fc.drawImage(im,(N-w)/2,(N-w)/2,w,w);let a=fc.getImageData(0,0,N,N).data,out=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++){let inside=kind==='main'?((y>=8&&y<16&&x>=4&&x<20)||(y>=4&&y<8&&x>=6&&x<9)):kind==='helper'?(y>=5&&y<18&&x>=4&&x<20):(y>=5&&y<19&&x>=4&&x<20);if(inside){let p=(y*N+x)*4;out.push(a[p],a[p+1],a[p+2])}}return Uint8Array.from(out)}
@@ -1275,8 +1276,13 @@ let packed=null, packedIds=null, packedCapacity=0, packedSrc="dictionary.png";
 async function loadPacked(im){
  if(im.width!==100*N||im.height<N||im.height%N!==0)throw Error('辞書画像のサイズが不正です');
  packedCapacity=100*(im.height/N);
- const cv=canvas(im.width,im.height),cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(im,0,0);let src=cx.getImageData(0,0,cv.width,cv.height).data;let ids=[],vectors=new Uint8Array(packedCapacity*N*N*4),count=0;
- for(let n=0;n<packedCapacity;n++){let x=n%100*N,y=Math.floor(n/100)*N,off=count*N*N*4,occ=0;for(let j=0;j<N;j++){let a=((y+j)*cv.width+x)*4;vectors.set(src.subarray(a,a+N*4),off+j*N*4);for(let k=0;k<N;k++)if(src[a+k*4+3]>10)occ++}if(occ){ids.push(n+1);count++}}
+ const cv=canvas(im.width,N*5),cx=cv.getContext('2d',{willReadFrequently:true});let src;let ids=[],vectors=new Uint8Array(packedCapacity*N*N*4),count=0;
+ for(let n=0;n<packedCapacity;n++){if(n%500===0){
+ $('packedstatus').textContent='辞書を展開中 '+Math.floor(100*n/packedCapacity)+'%';
+ await new Promise(r=>setTimeout(r,0));
+ cx.clearRect(0,0,cv.width,cv.height);cx.drawImage(im,0,-n/100*N);
+ src=cx.getImageData(0,0,cv.width,cv.height).data;
+ }let x=n%100*N,y=Math.floor(n%500/100)*N,off=count*N*N*4,occ=0;for(let j=0;j<N;j++){let a=((y+j)*cv.width+x)*4;vectors.set(src.subarray(a,a+N*4),off+j*N*4);for(let k=0;k<N;k++)if(src[a+k*4+3]>10)occ++}if(occ){ids.push(n+1);count++}}
  cv.width=cv.height=1;packed=vectors.subarray(0,count*N*N*4);packedIds=Uint32Array.from(ids);$('packedstatus').textContent=`全図鑑辞書：${count.toLocaleString()}個のアイコンを読み込み済み`;$('packedstatus').className='ok';
 }
 function maskFor(kind,coarse){let pos=[];for(let y=4;y<21;y++)for(let x=3;x<21;x++){if(kind==='main'&&!((y>=8&&y<16)||(y<8&&x<9)))continue;if(kind==='result'&&x<17&&y>=19)continue;if(kind==='helper'&&y>=19)continue;if(coarse&&(x%2||y%2))continue;pos.push((y*N+x)*4)}return pos}
@@ -1722,11 +1728,12 @@ function removeProvisional(id){provisional.delete(id);$(id).classList.remove('pr
 function resetProvisional(){for(let id of provisional.keys())$(id).classList.remove('provisional');provisional.clear();renderProvisional()}
 function fillDefaults(){if(busy||!panel)return;const set=(id,v,label)=>{let e=$(id);e.value=String(v);e.classList.remove('warn');e.classList.add('provisional');provisional.set(id,label);};for(let i=0;i<6;i++){let mid=`id${i}_0`,aid=`id${i}_1`,lv=`setting${i}_0`,pl=`setting${i}_1`,al=`setting${i}_2`,ap=`setting${i}_3`,name=SLOT_NAMES[i];if(!validNumber(mid,0,999999)){set(mid,0,name+' 本体未設定');if(weapon(i))set(aid,0,name+' アシスト未設定');}if(Number($(mid).value)===0)continue;if(!validNumber(lv,1,120))set(lv,120,name+' Lv120');if(!validNumber(pl,0,891))set(pl,891,name+' ＋891');if(!weapon(i))continue;if(!validNumber(aid,0,999999))set(aid,0,name+' アシスト未設定');if(Number($(aid).value)>0){if(!validNumber(al,1,120))set(al,99,name+' 武器Lv99');if(!validNumber(ap,0,99))set(ap,99,name+' 武器＋297');}}renderProvisional();scheduleQR(0);}
 function number(id,min,max){let el=$(id),v=Number(el.value);if(el.value.trim()===''||!Number.isInteger(v)||v<min||v>max)throw Error('未入力または範囲外の項目があります：'+id);return v}
-function build(){let parts=[],order=[14,9,15,11,12,16,1,8,10,3,4,0,2,13,7,5,6];for(let i=0;i<6;i++){let m=number(`id${i}_0`,0,999999),a=!weapon(i)||!m?0:number(`id${i}_1`,0,999999),lv=m?number(`setting${i}_0`,1,120):1,p=m?number(`setting${i}_1`,0,891):0,al=a?number(`setting${i}_2`,1,120):1,ap=a?number(`setting${i}_3`,0,99):0,r={14:-1,7:-1,8:0,0:m,9:a,15:i,3:m?lv:1,4:m?Math.floor(p/3)+(p%3>0?1:0):0,5:m?Math.floor(p/3)+(p%3>1?1:0):0,6:m?Math.floor(p/3):0,10:a?al:1,11:a?ap:0,12:a?ap:0,13:a?ap:0};parts.push(order.filter(k=>k in r).map(k=>k.toString(36).padStart(2,'0')+r[k].toString(36)).join(','))}return '1,0]0}'+parts.join('}')}
+function build(){let parts=[],order=[0,1,2,3,4,5,6,7,8,16,9,10,11,12,13,14,15];for(let i=0;i<6;i++){let m=number(`id${i}_0`,0,999999),a=!weapon(i)||!m?0:number(`id${i}_1`,0,999999),lv=m?number(`setting${i}_0`,1,120):1,p=m?number(`setting${i}_1`,0,891):0,al=a?number(`setting${i}_2`,1,120):1,ap=a?number(`setting${i}_3`,0,99):0,r={14:-1,7:-1,8:0,0:m,9:a,15:i,3:m?lv:1,4:m?Math.floor(p/3)+(p%3>0?1:0):0,5:m?Math.floor(p/3)+(p%3>1?1:0):0,6:m?Math.floor(p/3):0,10:a?al:1,11:a?ap:0,12:a?ap:0,13:a?ap:0};parts.push(order.filter(k=>k in r).map(k=>k.toString(36).padStart(2,'0')+r[k].toString(36)).join(','))}return '1,0]0}'+parts.join('}')}
 let qrTimer=null;
-function invalidateQR(message){clearTimeout(qrTimer);qrTimer=null;qrBlob=null;payload='';$('qrimg').removeAttribute('src');for(let id of ['save','share','copy'])$(id).disabled=true;$('qrstatus').textContent=message;$('qrstatus').classList.remove('qr-error');}
+function invalidateQR(message){clearTimeout(qrTimer);qrTimer=null;$('qrimg').removeAttribute('src');$('qrstatus').textContent=message;$('qrstatus').classList.remove('qr-error');}
 function scheduleQR(delay=180){invalidateQR(busy?'画像認識中…':'QRを更新中…');if(busy||!panel)return;let issues=validateInputs();if(issues.length){invalidateQR(`QR未生成：${issues.map(e=>e.slot+' '+e.label).join('、')} を修正してください。`);$('qrstatus').classList.add('qr-error');return;}qrTimer=setTimeout(()=>{qrTimer=null;try{generate()}catch(e){invalidateQR('QR生成に失敗しました：'+e.message);$('qrstatus').classList.add('qr-error');}},delay);}
-function generate(){let next=build(),qr=new QRCode(-1,0);qr.addData(next);qr.make();let n=qr.getModuleCount(),s=8,c=canvas((n+8)*s,(n+8)*s),ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#000';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(qr.isDark(y,x))ctx.fillRect((x+4)*s,(y+4)*s,s,s);let url=c.toDataURL('image/png'),bytes=Uint8Array.from(atob(url.split(',')[1]),ch=>ch.charCodeAt(0));qrBlob=new Blob([bytes],{type:'image/png'});payload=next;$('qrimg').src=url;$('save').disabled=false;$('share').disabled=!navigator.share;$('copy').disabled=false;$('qrstatus').textContent='QR自動更新済み。'+(provisional.size?'仮補完した項目があります。':'')+'PDCで取り込んで編成を確認してください。';}
+$('qrmode').onchange=()=>{if(panel&&!busy)scheduleQR(0)};
+function generate(){let next=build(),low=$('qrmode').value[0]==='L',qr=new QRCode(low&&next.length<=520?15:-1,low?1:0);qr.addData(next);qr.make();let n=qr.getModuleCount(),s=8,c=canvas((n+8)*s,(n+8)*s),ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#000';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(qr.isDark(y,x))ctx.fillRect((x+4)*s,(y+4)*s,s,s);$('qrimg').src=c.toDataURL('image/png');$('qrstatus').textContent='';}
 
 
 function guard(fn,out='status'){return async e=>{try{await fn(e)}catch(err){$(out).textContent=err.message||String(err)}}}
@@ -1735,6 +1742,46 @@ $('screenMode').onchange=guard(async()=>{if(image&&!busy)await setImage(image)})
 $('imagefile').onchange=guard(async e=>{let f=e.target.files[0];if(f&&!busy){invalidateQR('画像を読み込み中…');await setImage(await fromBlob(f))}e.target.value=''});$('recognize').onclick=guard(()=>recognize(false));
 $('calibrate').onclick=()=>{calibrating=true;$('preview').style.touchAction='none';$('hint').textContent='編成パネルの外枠の左上から、Lv表示より下の右端までドラッグしてください。縦幅は自動補正します。';};let pv=$('preview');function coords(e){let b=pv.getBoundingClientRect();return [(e.clientX-b.left)*pv.width/b.width,(e.clientY-b.top)*pv.height/b.height]}pv.onpointerdown=e=>{if(!calibrating)return;pv.setPointerCapture(e.pointerId);let [x,y]=coords(e);drag=[x,y,x,y]};pv.onpointermove=e=>{if(!drag||!calibrating)return;[drag[2],drag[3]]=coords(e);renderPreview()};pv.onpointerup=guard(async()=>{if(!drag||!calibrating)return;let [x,y,r,b]=drag;calibrating=false;pv.style.touchAction="pan-y";if(r-x<30||b-y<30){drag=null;renderPreview();return}if(historyTeam){historyTeam=null;makeRows()}let scale=(r-x)*image.width/pv.width/740, left=x*image.width/pv.width-5*scale,top=y*image.height/pv.height;panel=[left,top,left+750*scale,top+330*scale];drag=null;renderPreview();$('hint').textContent='範囲調整済み';await recognize(false)});
 $('learn').onclick=guard(async()=>{if(!db)throw Error('このブラウザでは端末保存できません');if(!confirm('現在入力されている番号を正解として保存します。誤認識がないか確認してください。'))return;for(let i=0;i<crops.length;i++)for(let j=0;j<crops[i].length;j++){let c=crops[i][j],n=Number($(`id${i}_${j}`).value);if(c&&Number.isInteger(n)&&n>0){let k=j?'assist':i===5?'helper':'main',src=c.toDataURL();await persist('learn',{kind:k,id:n,src});addSeed(k,n,c)}}stats();$('status').textContent='修正結果を保存しました。'});
-$('filldefaults').onclick=fillDefaults;$('slots').addEventListener('input',e=>{if(e.target.matches('input[type=number]')){e.target.classList.remove('warn');removeProvisional(e.target.id);scheduleQR()}});$('slots').addEventListener('change',e=>{if(e.target.matches('input[type=number]'))scheduleQR()});$('save').onclick=()=>{if(!qrBlob)return;let a=document.createElement('a'),u=URL.createObjectURL(qrBlob);a.href=u;a.download='pdc_team.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),30000)};$('share').onclick=guard(async()=>{let f=new File([qrBlob],'pdc_team.png',{type:'image/png'});if(!navigator.canShare?.({files:[f]}))throw Error('画像共有非対応。PNG保存をご利用ください');await navigator.share({files:[f]})},'qrstatus');$('copy').onclick=guard(async()=>{await navigator.clipboard.writeText(payload);$('qrstatus').textContent='コピーしました。'},'qrstatus');
-(async()=>{for(let s of SEEDS)addSeed(s.kind,s.id,await loadImage(s.src));await initDB();let meta;try{let r=await fetch('dictionary.json',{cache:'no-cache'});if(!r.ok)throw Error('HTTP '+r.status);meta=await r.json();if(!/^[a-f0-9]{64}$/.test(meta.sha256))throw Error('辞書情報が不正');packedSrc='dictionary.png?v='+meta.sha256;}catch(e){packedSrc='dictionary.png';}await loadPacked(await loadImage(packedSrc));if(meta){$('dictionaryinfo').textContent=`収録範囲：No.${meta.max_id}まで（辞書更新日：${meta.updated_at.slice(0,10)}）`;}else{$('dictionaryinfo').textContent='辞書情報の取得不可（ローカル起動時など）。画像辞書は読み込み済みです。';}$('imagefile').disabled=false;})().catch(e=>{$('packedstatus').textContent='画像辞書の読み込みに失敗しました。ページを再読み込みしてください。';$('dictionaryinfo').textContent=e.message;});
+$('filldefaults').onclick=fillDefaults;$('slots').addEventListener('input',e=>{if(e.target.matches('input[type=number]')){e.target.classList.remove('warn');removeProvisional(e.target.id);scheduleQR()}});$('slots').addEventListener('change',e=>{if(e.target.matches('input[type=number]'))scheduleQR()});
+
+const progress=$('packedstatus');
+async function start(){
+ progress.textContent='画像辞書の準備中…';
+ const seeds=Promise.all(SEEDS.map(async s=>[s.kind,s.id,await loadImage(s.src)])).then(items=>{for(const item of items)addSeed(...item);return initDB()}).catch(()=>{});
+ const meta=await fetch('dictionary.json',{cache:'no-cache',signal:AbortSignal.timeout?.(8000)}).then(r=>r.json()).catch(()=>null);
+ const blob=await dictionaryBlob(meta);
+ packedSrc=URL.createObjectURL(blob);
+ progress.textContent='辞書画像を開いています…';
+ await loadPacked(await loadImage(packedSrc));
+ await Promise.race([seeds,new Promise(r=>setTimeout(r,1500))]);
+ $('dictionaryinfo').textContent=meta?.updated_at ? `収録範囲：No.${meta.max_id}まで（${meta.updated_at.slice(0,10)}）` : '画像辞書を読み込みました。';
+ $('imagefile').disabled=false;
+}
+start().catch(e=>{
+ progress.textContent='画像辞書を開けませんでした。'+e.message;
+ const retry=document.createElement('button');retry.textContent='再試行';retry.onclick=()=>location.reload();$('dictionaryinfo').append(retry);
+});
+
+async function dictionaryBlob(meta){
+ const url=meta?.sha256 ? 'dictionary.png?v='+encodeURIComponent(meta.sha256) : 'dictionary.png';
+ const controller=new AbortController();
+ let timer;
+ function reset(){clearTimeout(timer);timer=setTimeout(()=>controller.abort(),20000)}
+ progress.textContent='画像辞書を取得中…';
+ reset();
+ try{
+  const response=await fetch(url,{signal:controller.signal});
+  if(!response.ok)throw Error('HTTP '+response.status);
+  if(!response.body)return await response.blob();
+  const reader=response.body.getReader(),parts=[];
+  let size=0;
+  while(true){
+   const {done,value}=await reader.read();
+   if(done)break;
+   reset();parts.push(value);size+=value.length;
+   progress.textContent='画像辞書を取得中 '+(size/1e6).toFixed(1)+' MB';
+  }
+  return new Blob(parts,{type:'image/png'});
+ }finally{clearTimeout(timer)}
+}
 </script></body></html>

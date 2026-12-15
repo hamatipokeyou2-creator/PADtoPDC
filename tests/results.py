@@ -68,7 +68,9 @@ with sync_playwright() as p:
   assert got==a[:3]
   t.evaluate("a=>setImage(fixture(...a))",a)
   t.wait_for_selector('#qrimg[src]',timeout=3000)
-  rows=t.evaluate("""()=>payload.split('}').slice(1).map(row=>Object.fromEntries(row.split(',').map(k=>[parseInt(k.slice(0,2),36),parseInt(k.slice(2),36)])))""")
+  assert t.is_hidden("#qrstatus")
+  assert t.locator("#qrmode").input_value()=="L0"
+  rows=t.evaluate("""()=>build().split('}').slice(1).map(row=>Object.fromEntries(row.split(',').map(k=>[parseInt(k.slice(0,2),36),parseInt(k.slice(2),36)])))""")
   for i,row in enumerate(rows):
    active=i<=n or (i==5 and h)
    assert row['0']==(1201+i if active else 0),row
