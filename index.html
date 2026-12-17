@@ -10,7 +10,7 @@
 <p id="qrstatus" role="status" class="muted">編成画像を選択すると、ここにQRコードが表示されます。</p>
 <img style="-webkit-touch-callout:default" id="qrimg" alt="PDCに読み込む編成のQRコード">
 <p id="photoHint" class="muted">QR画像を<span class="phone">長押し</span><span class="pc">右クリック</span>して保存し、PDCで読み込んでください。</p>
-<details id="qrOptions"><summary>PDCで読み込めないとき</summary><label>QRの模様 <select id="mask394" style="font-size:16px;padding:8px"><option value="auto">自動（推奨）</option><option value="1">マスク1</option><option value="4">マスク4</option><option value="6">マスク6</option><option value="0">マスク0</option><option value="3">マスク3</option><option value="5">マスク5</option><option value="7">マスク7</option><option value="2">マスク2</option><option value="">各方式の元の設定</option></select></label><p class="muted">読み込めないときは模様を変えて保存してください。編成の値と記録順は変わりません。</p><button type="button" id="reorder">同じ編成で記録順を変更</button><label>生成方式<br><select id="qrmode" style="font-size:16px;padding:8px;max-width:100%"><option value="J2">標準</option><option value="W2">記録順 B</option><option value="I2">記録順 C</option><option value="A2">記録順 D</option><option value="M2B">旧方式 B</option><option value="M2">旧方式 A</option><option value="L0">予備1</option><option value="L5">予備2</option></select></label><p id="adjust39" class="muted"></p><p><a id="original393" hidden>元のサイズで画像を保存</a></p></details></section><footer>v3.9.8・非公式のファン制作補助ツール。ゲーム画像の権利は各権利者に帰属します。画像辞書の参照元：<a href="https://github.com/Mapaler/PADDashFormation">P&amp;D Dash Formation</a>。スクリーンショットは外部に送信しません。</footer></main><script>
+<details id="qrOptions"><summary>PDCで読み込めないとき</summary><label>QRの模様 <select id="mask394" style="font-size:16px;padding:8px"><option value="auto">自動（推奨）</option><option value="1">マスク1</option><option value="4">マスク4</option><option value="6">マスク6</option><option value="0">マスク0</option><option value="3">マスク3</option><option value="5">マスク5</option><option value="7">マスク7</option><option value="2">マスク2</option><option value="">各方式の元の設定</option></select></label><p class="muted">読み込めないときは模様を変えて保存してください。編成の値と記録順は変わりません。</p><button type="button" id="reorder">同じ編成で記録順を変更</button><label>生成方式<br><select id="qrmode" style="font-size:16px;padding:8px;max-width:100%"><option value="J2">標準</option><option value="W2">記録順 B</option><option value="I2">記録順 C</option><option value="A2">記録順 D</option><option value="M2B">旧方式 B</option><option value="M2">旧方式 A</option><option value="L0">予備1</option><option value="L5">予備2</option></select></label><p id="adjust39" class="muted"></p><p><a id="original393" hidden>元のサイズで画像を保存</a></p></details></section><footer>v3.9.9・非公式のファン制作補助ツール。ゲーム画像の権利は各権利者に帰属します。画像辞書の参照元：<a href="https://github.com/Mapaler/PADDashFormation">P&amp;D Dash Formation</a>。スクリーンショットは外部に送信しません。</footer></main><script>
 /* ZXing core 3.2.1 (ZXing authors), converted to JavaScript with TeaVM 0.11.0.
 Apache License 2.0
 
@@ -1858,7 +1858,7 @@ const maskCache=Object.fromEntries([...KINDS,'result'].map(k=>[k,[maskFor(k,true
 function queryVariants(im){let c=canvas(N,N),ctx=c.getContext('2d',{willReadFrequently:true}),out=[];for(let s of [.84,.92,1,1.08]){ctx.fillStyle='#282828';ctx.fillRect(0,0,N,N);let w=Math.round(N/s);ctx.drawImage(im,Math.floor((N-w)/2),Math.floor((N-w)/2),w,w);out.push(ctx.getImageData(0,0,N,N).data)}return out}
 // A two-pixel offset in a small result icon can change the closest match.
 // Compare shortlisted candidates at nearby offsets, including the silhouette.
-function refineIcons(im,first,body=false){
+function refineIcons(im,first,body=false,main=false){
  // Each offset is a window into the same padded image.
  const side=N+4,c=canvas(side,side),ctx=c.getContext('2d',{willReadFrequently:true}),queries=[];
  for(const w of [26,28,24,30]){
@@ -1871,6 +1871,7 @@ function refineIcons(im,first,body=false){
  }
  const mask=[];
  for(let y=4;y<21;y++)for(let x=3;x<21;x++){
+  if(main&&(y>=16||y<8&&x>=9))continue;
   if((x<7&&y<7)||(x>17&&y>17)||(body&&y>=18))continue;
   mask.push((y*N+x)*4);
  }
@@ -1942,7 +1943,23 @@ function atlasMatch(im,kind,refine=false){
  first.sort(order);first.length=Math.min(first.length,count);
  if(refine)return refineIcons(im,first);
  if(kind==='result')return refineIcons(im,first.slice(0,64),true);
- return first.map(([i])=>[packedIds[i],Math.sqrt(score(i,full))/255]).sort(order).slice(0,8);
+ const ranked=first.map(([i])=>[packedIds[i],Math.sqrt(score(i,full))/255]).sort(order);
+ if(kind==='main'&&ranked[0]?.[1]>.12){
+  // Check nearby offsets only for uncertain matches. Keep the original
+  // score unless the coarse and aligned comparisons agree.
+  const subset=first.slice(0,64);
+  let [aligned]=refineIcons(im,subset,false,true);
+  if(aligned?.[0]!==packedIds[first[0][0]])[aligned]=refineIcons(im,subset,true);
+  if(aligned&&aligned[0]===packedIds[first[0][0]]&&aligned[0]!==ranked[0][0]){
+   const hit=ranked.find(row=>row[0]===aligned[0]);
+   if(hit&&hit[1]-ranked[0][1]<.035){
+    // Penalize disagreement between independent sampling masks.
+    for(const row of ranked)if(row!==hit)row[1]+=.035;
+    ranked.sort(order);
+   }
+  }
+ }
+ return ranked.slice(0,8);
 }
 function match(im,kind){let seed=matchSeed(im,kind);if(!packed)return seed;let a=atlasMatch(im,historyTeam&&kind!=='assist'?'result':kind,kind==='assist'),scores=new Map(a);if(kind==='main'&&!historyTeam&&a[0]?.[1]>.12){
  const best=new Map(seed);
@@ -2155,6 +2172,19 @@ function isDisabledAssist(im){
 }
 // Search for the square overlay using its dark outline, not the artwork.
 function locateAssist(i){
+ const found=locateAssistFrame(i);
+ if(found||!packed)return found;
+ // Downsampling can erase the black outline. Verify artwork at the
+ // two supported alignments, requiring a clear lead over the runner-up.
+ const left=MAIN[i][0]+5,center=ASSIST[i][0];
+ for(const x of [left,center]){
+  const crop=extract([x,600,x+63,663]);
+  const [first,next]=match(crop,'assist');
+  if(first&&first[1]<.125&&(!next||next[1]-first[1]>.014))return crop;
+ }
+ return null;
+}
+function locateAssistFrame(i){
  const base=ASSIST[i], mx=MAIN[i][0], left=mx-7, top=588, right=MAIN[i][2]+10,bottom=672;
  let raw=extract([left,top,right,bottom]), w=right-left,h=bottom-top, c=canvas(w,h),ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(raw,0,0,w,h);
  let p=ctx.getImageData(0,0,w,h).data;let lum=(x,y)=>{if(x<0||x>=w||y<0||y>=h)return 0;let n=(y*w+x)*4;return .299*p[n]+.587*p[n+1]+.114*p[n+2]};
@@ -2474,9 +2504,9 @@ async function getAtlas(){
 
 async function start(){
  progress.textContent='画像辞書の準備中…';
- const seeds=Promise.all(SEEDS.map(async s=>[s.kind,s.id,await loadImage(s.src)])).then(items=>{for(const item of items)addSeed(...item);return initDB()}).catch(()=>{});
+ const seeds=Promise.allSettled(SEEDS.map(async s=>[s.kind,s.id,await loadImage(s.src)])).then(items=>{for(const item of items)if(item.status==="fulfilled")addSeed(...item.value)}).catch(()=>{});
  const [meta,notice]=await getAtlas();
- await Promise.race([seeds,new Promise(r=>setTimeout(r,1500))]);
+ await seeds; await Promise.race([initDB(),new Promise(r=>setTimeout(r,1500))]);
  $('dictionaryinfo').textContent=meta?.updated_at ? `収録範囲：No.${meta.max_id}まで（${meta.updated_at.slice(0,10)}）` : '画像辞書を読み込みました。';
  $('dictionaryinfo').textContent+=' · '+notice;
  $('imagefile').disabled=false;
