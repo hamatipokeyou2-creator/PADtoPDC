@@ -10,7 +10,7 @@
 <p id="qrstatus" role="status" class="muted">編成画像を選択すると、ここにQRコードが表示されます。</p>
 <img style="-webkit-touch-callout:default" id="qrimg" alt="PDCに読み込む編成のQRコード">
 <p id="photoHint" class="muted">QR画像を<span class="phone">長押し</span><span class="pc">右クリック</span>して保存し、PDCで読み込んでください。</p>
-<details id="qrOptions"><summary>PDCで読み込めないとき</summary><label>QRの模様 <select id="mask394" style="font-size:16px;padding:8px"><option value="auto">自動（推奨）</option><option value="1">マスク1</option><option value="4">マスク4</option><option value="6">マスク6</option><option value="0">マスク0</option><option value="3">マスク3</option><option value="5">マスク5</option><option value="7">マスク7</option><option value="2">マスク2</option><option value="">各方式の元の設定</option></select></label><p class="muted">読み込めないときは模様を変えて保存してください。編成の値と記録順は変わりません。</p><button type="button" id="reorder">同じ編成で記録順を変更</button><label>生成方式<br><select id="qrmode" style="font-size:16px;padding:8px;max-width:100%"><option value="J2">標準</option><option value="W2">記録順 B</option><option value="I2">記録順 C</option><option value="A2">記録順 D</option><option value="M2B">旧方式 B</option><option value="M2">旧方式 A</option><option value="L0">予備1</option><option value="L5">予備2</option></select></label><p id="adjust39" class="muted"></p><p><a id="original393" hidden>元のサイズで画像を保存</a></p></details></section><footer>v3.9.10・非公式のファン制作補助ツール。ゲーム画像の権利は各権利者に帰属します。画像辞書の参照元：<a href="https://github.com/Mapaler/PADDashFormation">P&amp;D Dash Formation</a>。スクリーンショットは外部に送信しません。</footer></main><script>
+<details id="qrOptions"><summary>PDCで読み込めないとき</summary><label>QRの模様 <select id="mask394" style="font-size:16px;padding:8px"><option value="auto">自動（推奨）</option><option value="1">マスク1</option><option value="4">マスク4</option><option value="6">マスク6</option><option value="0">マスク0</option><option value="3">マスク3</option><option value="5">マスク5</option><option value="7">マスク7</option><option value="2">マスク2</option><option value="">各方式の元の設定</option></select></label><p class="muted">読み込めないときは模様を変えて保存してください。編成の値と記録順は変わりません。</p><button type="button" id="reorder">同じ編成で記録順を変更</button><label>生成方式<br><select id="qrmode" style="font-size:16px;padding:8px;max-width:100%"><option value="J2">標準</option><option value="W2">記録順 B</option><option value="I2">記録順 C</option><option value="A2">記録順 D</option><option value="M2B">旧方式 B</option><option value="M2">旧方式 A</option><option value="L0">予備1</option><option value="L5">予備2</option></select></label><p id="adjust39" class="muted"></p><p><a id="original393" hidden>元のサイズで画像を保存</a></p></details></section><footer>v3.9.12・非公式のファン制作補助ツール。ゲーム画像の権利は各権利者に帰属します。画像辞書の参照元：<a href="https://github.com/Mapaler/PADDashFormation">P&amp;D Dash Formation</a>。スクリーンショットは外部に送信しません。</footer></main><script>
 /* ZXing core 3.2.1 (ZXing authors), converted to JavaScript with TeaVM 0.11.0.
 Apache License 2.0
 
@@ -2055,6 +2055,40 @@ function detectResult(im){
    }
    s*=center/(hx+50);
   }
+  // Measure the top borders of four adjacent sub icons. Label padding
+  // and the divider length can vary independently of the icon pitch.
+  function measureRow(){
+   const size=80*s,end=Math.min(W,Math.round(l+(hx-2)*s));
+   for(let y=Math.round(t+size*.31);y<Math.min(H,t+size*.81);y++){
+    const runs=[];
+    let start=-1;
+    for(let x=Math.round(l+size*1.17);x<=end;x++){
+     const p=4*(y*W+x);
+     if(x<end&&Math.min(d[p],d[p+1],d[p+2])>140&&Math.max(d[p],d[p+1],d[p+2])-Math.min(d[p],d[p+1],d[p+2])<50){
+      if(start<0)start=x;
+     }else if(start>=0){
+      if(x-start>size*.53)runs.push([(start+x)/2,x-start]);
+      start=-1;
+     }
+    }
+    if(runs.length!==4)continue;
+    const pitch=(runs[3][0]-runs[0][0])/3,first=runs[0][0]-pitch/2;
+    if(pitch<size*.72||pitch>size*1.15||runs.some(([cx,w],i)=>
+      Math.abs(cx-first-(i+.5)*pitch)>pitch*.055||w<pitch*.65||w>pitch*1.04))continue;
+    const extra=80*(first-l)/pitch-121;
+    if(extra< -5||extra>32||Math.abs(l+(hx+50)*s-first-4.86*pitch)>pitch*.12)continue;
+    return {pitch,first,y,extra};
+   }
+  }
+  const row=helper&&n>=3&&measureRow();
+  if(row&&(n!==4||Math.abs(row.first-l-(121+offset)*s)>row.pitch*.06||
+      Math.abs(row.y-t-(offset?54:40)*s)>row.pitch*.065)){
+   n=4;
+   s=row.pitch/80;
+   offset=row.extra>6?row.extra:0;
+   hx=460+offset;
+   t=row.y-(offset?54:40)*s;
+  }
   // A lone leader still sits on a dark gray results panel.
   if(!helper&&!n&&l+149*s<W){
    const gray=(r,g,b)=>dark(r,g,b)&&Math.max(r,g,b)-Math.min(r,g,b)<20;
@@ -2108,16 +2142,59 @@ function detectResult(im){
  }
  return null;
 }
-function resultGear(box){
- const original=resultCrop(box);
- if(!original||!packed||isDisabledAssist(original))return original;
- const first=match(original,'assist')[0];
- if(!first||first[1]<.10)return original;
- const [x,y,w]=box;
- // Include the whole rim when the standard crop clips the right and bottom edges.
- const expanded=resultCrop([x+w*.02,y+w*.05,w*1.11]);
- const [hit,next]=match(expanded,'assist');
- return hit&&hit[1]<.115&&hit[1]+.025<first[1]&&(!next||next[1]-hit[1]>.014)?expanded:original;
+// Search near the predicted square for bright, neutral rims. The lower
+// edge of a body is often hidden by its assist, so use its top and sides.
+function measureIcon(box,gear){
+ const [x,y,w]=box,margin=Math.ceil(w*.29),span=Math.ceil(w)+2*margin;
+ const c=canvas(span,span),ctx=c.getContext('2d'),ox=Math.round(x)-margin,oy=Math.round(y)-margin;
+ ctx.drawImage(image,-ox,-oy);
+ const pix=ctx.getImageData(0,0,span,span).data;
+ function edge(vertical,end){
+  const center=margin+(end?w:0),radius=w*(gear&&end?.24:.14);
+  let best=0,line=null;
+  for(let k=Math.round(center-radius);k<=center+radius;k++){
+   let sum=0;
+   for(let j=0;j<21;j++){
+    const z=margin+Math.round(w*(.24+.5*j/20)),p=4*(vertical?z*span+k:k*span+z);
+    const lo=Math.min(pix[p],pix[p+1],pix[p+2]),hi=Math.max(pix[p],pix[p+1],pix[p+2]);
+    sum+=Math.max(0,lo-100-(hi-lo));
+   }
+   const score=sum/21-35*Math.abs(k-center)/w;
+   if(score>best){best=score;line=k}
+  }
+  return best>40?line:null;
+ }
+ const l=edge(true,false),r=edge(true,true),t=edge(false,false),b=gear?edge(false,true):null;
+ if(l==null||r==null||t==null)return null;
+ const size=r-l+1;
+ if(size<.86*w||size>1.22*w||gear&&(b==null||Math.abs(b-t+1-size)>.09*w))return null;
+ const side=gear?(size+b-t+1)/2:size;
+ return [ox+l+(size-side)/2,oy+t,side];
+}
+function alignResultIcons(team){
+ for(const pair of team.slots){
+  if(!pair)continue;
+  for(let j=0;j<2;j++){
+   const box=pair[j];
+   if(!box)continue;
+   const original=resultCrop(box);
+   if(j&&isDisabledAssist(original))continue;
+   const measured=measureIcon(box,j);
+   const [x,y,w]=box,kind=j?'assist':'main';
+   if(!j&&(!measured||Math.max(...measured.map((v,i)=>Math.abs(v-box[i])))<w*.03))continue;
+   const initial=match(original,kind)[0];
+   if(!initial||initial[1]<.10)continue;
+   let score=initial[1];
+   const candidates=j?[[x+w*.02,y+w*.05,w*1.11]]:[];
+   if(measured)candidates.push(measured);
+   for(const candidate of candidates){
+    const [hit,next]=match(resultCrop(candidate),kind);
+    if(hit&&hit[1]<.115&&hit[1]+.025<initial[1]&&hit[1]<score&&(!next||next[1]-hit[1]>.014)){
+     pair[j]=candidate;score=hit[1];
+    }
+   }
+  }
+ }
 }
 function resultCrop(box){
  if(!box)return null;
@@ -2250,7 +2327,7 @@ function readLevel(im){let yellow=yellowLevelMask(im);if(isMaxLevel(yellow))retu
 function readSlotLevel(mid){let box=(dx,dy)=>extract([Math.round(mid-57)+dx,669+dy,Math.round(mid+57)+dx,706+dy]);let v=readLevel(extract([mid-57,669,mid+57,706]));if(v!==null)return v;v=readLevel(box(0,0));if(v!==null)return v;let votes=new Map();for(let dy of [-2,-1,0,1,2])for(let dx of [-1,0,1]){if(!dx&&!dy)continue;let n=readLevel(box(dx,dy));if(n!==null)votes.set(n,(votes.get(n)||0)+1)}let top=[...votes].sort((a,b)=>b[1]-a[1]);return top[0]&&top[0][1]>=2&&(!top[1]||top[0][1]>top[1][1])?top[0][0]:null}
 function readSettings(i,empty,reset){let el=j=>$(`setting${i}_${j}`),label=$(`read${i}`);if(reset&&weapon(i)){el(2).value=99;el(3).value=99}if(empty){el(0).value=99;el(1).value=0;label.textContent='未設定';label.closest('details').open=false;return}if(historyTeam){el(0).value=120;el(1).value=891;return}if(i===5){el(0).value=120;el(1).value=891;label.textContent='助っ人のLv・＋は画面外（仮値）';return}let box=MAIN[i],mid=(box[0]+box[2])/2,lv=readSlotLevel(mid),pl=readPlus(extract([box[0]+36,box[1]+2,box[2],box[1]+39]));el(0).value=lv===null?'':lv;el(1).value=pl===null?'':pl;label.textContent=`Lv ${lv??'要入力'} / ＋${pl??'要入力'}`;el(0).classList.remove('warn');el(1).classList.remove('warn');if(lv===null||pl===null)label.closest('details').open=true;}
 
-async function recognize(reset=false){if(!image||busy)return;if(!panel){invalidateQR('編成位置を検出できません。範囲調整をしてください。');return;}busy=true;$('screenMode').disabled=true;resetProvisional();clearInputIssues();invalidateQR('画像認識中…');$('recognize').disabled=true;$('status').textContent='画像認識中…';let unknown=0,total=0,completed=false;crops=[];try{for(let i=0;i<6;i++){let boxes=historyTeam?.slots[i],main=historyTeam?resultCrop(boxes?.[0]):extract(MAIN[i]),empty=historyTeam?!main:i===5?isEmptyHelper(main):isEmptyMain(main),assist=historyTeam?resultGear(boxes?.[1]):i===5||empty?null:locateAssist(i),disabled=isDisabledAssist(assist),pair=!weapon(i)?[empty?null:main]:[empty?null:main,disabled?null:assist];crops.push(pair);for(let j=0;j<pair.length;j++){let c=pair[j],inp=$(`id${i}_${j}`),choices=$(`choice${i}_${j}`),thumb=$(`crop${i}_${j}`);choices.replaceChildren();if(!c){thumb.removeAttribute('src');inp.value='0';inp.classList.remove('warn');choices.textContent=j&&disabled?'アシスト無効（未装備）':'未設定';if(j&&disabled){thumb.src=assist.toDataURL();}continue}total++;thumb.src=c.toDataURL();let found=match(c,j?'assist':i===5?'helper':'main'),good=found.length&&found[0][1]<.10&&(found.length===1||found[1][1]-found[0][1]>.014);inp.value=found.length?found[0][0]:'';if(!good)unknown++;for(let [id,s] of found){let b=document.createElement('button');b.textContent=`${id}`;if(packed&&id>0&&id<=packedCapacity){let n=id-1,ic=document.createElement('span');ic.style.cssText=`display:block;width:24px;height:24px;margin:auto;background-image:url(${packedSrc});background-position:-${n%100*24}px -${Math.floor(n/100)*24}px;`;b.prepend(ic)}b.title=`距離 ${s.toFixed(3)}`;b.onclick=()=>{inp.value=id;inp.classList.remove('warn');removeProvisional(inp.id);scheduleQR()};choices.append(b)}inp.classList.toggle('warn',!good)}readSettings(i,empty,reset);await pause()}$('status').textContent=`認識完了：第一候補を自動入力しました（要確認 ${unknown} / ${total}枠）。候補をタップして修正できます。`; $('learn').disabled=false;completed=true;}finally{busy=false;$('screenMode').disabled=false;$('recognize').disabled=false;if(completed)scheduleQR(0);else invalidateQR('画像認識に失敗しました。再認識してください。')}}
+async function recognize(reset=false){if(!image||busy)return;if(!panel){invalidateQR('編成位置を検出できません。範囲調整をしてください。');return;}busy=true;$('screenMode').disabled=true;resetProvisional();clearInputIssues();invalidateQR('画像認識中…');$('recognize').disabled=true;$('status').textContent='画像認識中…';let unknown=0,total=0,completed=false;crops=[];try{for(let i=0;i<6;i++){let boxes=historyTeam?.slots[i],main=historyTeam?resultCrop(boxes?.[0]):extract(MAIN[i]),empty=historyTeam?!main:i===5?isEmptyHelper(main):isEmptyMain(main),assist=historyTeam?resultCrop(boxes?.[1]):i===5||empty?null:locateAssist(i),disabled=isDisabledAssist(assist),pair=!weapon(i)?[empty?null:main]:[empty?null:main,disabled?null:assist];crops.push(pair);for(let j=0;j<pair.length;j++){let c=pair[j],inp=$(`id${i}_${j}`),choices=$(`choice${i}_${j}`),thumb=$(`crop${i}_${j}`);choices.replaceChildren();if(!c){thumb.removeAttribute('src');inp.value='0';inp.classList.remove('warn');choices.textContent=j&&disabled?'アシスト無効（未装備）':'未設定';if(j&&disabled){thumb.src=assist.toDataURL();}continue}total++;thumb.src=c.toDataURL();let found=match(c,j?'assist':i===5?'helper':'main'),good=found.length&&found[0][1]<.10&&(found.length===1||found[1][1]-found[0][1]>.014);inp.value=found.length?found[0][0]:'';if(!good)unknown++;for(let [id,s] of found){let b=document.createElement('button');b.textContent=`${id}`;if(packed&&id>0&&id<=packedCapacity){let n=id-1,ic=document.createElement('span');ic.style.cssText=`display:block;width:24px;height:24px;margin:auto;background-image:url(${packedSrc});background-position:-${n%100*24}px -${Math.floor(n/100)*24}px;`;b.prepend(ic)}b.title=`距離 ${s.toFixed(3)}`;b.onclick=()=>{inp.value=id;inp.classList.remove('warn');removeProvisional(inp.id);scheduleQR()};choices.append(b)}inp.classList.toggle('warn',!good)}readSettings(i,empty,reset);await pause()}$('status').textContent=`認識完了：第一候補を自動入力しました（要確認 ${unknown} / ${total}枠）。候補をタップして修正できます。`; $('learn').disabled=false;completed=true;}finally{busy=false;$('screenMode').disabled=false;$('recognize').disabled=false;if(completed)scheduleQR(0);else invalidateQR('画像認識に失敗しました。再認識してください。')}}
 // A history entry can match the team panel's upper border. Verify the
 // interior at the inferred scale before using that border in auto mode.
 function teamEvidence(im,box){
@@ -2380,6 +2457,7 @@ function classifyScreen(im,mode){
 async function setImage(im){resetProvisional();clearInputIssues();invalidateQR('画像認識中…');image=im;calibrating=false;pv.style.touchAction='pan-y';const mode=$('screenMode').value;
 const {team,history,labels=[]}=classifyScreen(im,mode);
 historyTeam=history;
+if(historyTeam&&packed)alignResultIcons(historyTeam);
 makeRows();panel=team||historyTeam?.bounds;drag=null;renderPreview();$('calibrate').disabled=false;if(!panel){$('status').textContent='編成パネルを自動検出できませんでした。範囲調整をしてください。';$('hint').textContent=mode==='result'?'プレイ結果の横線と編成全体を含む画像を選択してください。':'編成パネルの外枠上端からLv表示の下までを囲んでください。';for(let i=0;i<6;i++){for(let j of (!weapon(i)?[0]:[0,1])){$(`id${i}_${j}`).value='';$(`crop${i}_${j}`).removeAttribute('src');$(`choice${i}_${j}`).replaceChildren();}$(`setting${i}_0`).value='';$(`setting${i}_1`).value='';$(`read${i}`).textContent='';}crops=[];$('learn').disabled=true;invalidateQR('編成位置を指定してください。');return;}if(historyTeam)$('hint').textContent='リザルト ／ サブ'+historyTeam.n+'体（左詰め）／ 助っ人'+(historyTeam.helper?'あり':'なし')+' ／ 本体は仮値 Lv120・＋891';else $('hint').textContent='編成パネルを自動検出しました。位置がずれる場合は「範囲調整」を使用してください。';
 if(labels.length)$('hint').textContent+='　確認した文字：'+labels.join('・');
 await recognize(true)}

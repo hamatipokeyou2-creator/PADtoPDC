@@ -174,3 +174,25 @@ with sync_playwright() as p:
  }""")
  assert len(words)==8 and all(a==['チーム編成','まとめて選択'] and b==['プレイ結果','クリアタイム'] and not c and not d for _,_,a,b,c,d in words)
  assert not errors,errors
+ # The divider length alone suggests three slots in the first layout.
+ # Validate coordinates as well as counts for both leader widths.
+ for wide in (False,True):
+  actual=t.evaluate("""wide=>{
+   const c=canvas(591,1280),g=c.getContext('2d');
+   function rect(x,y,w,h,color){g.fillStyle=color;g.fillRect(x,y,w,h)}
+   rect(0,0,591,1280,'#303030');
+   const l=wide?45:33,t=wide?391:595,y=wide?433:624,p=wide?68:58;
+   rect(l,wide?371:580,wide?501:525,2,'white');
+   rect(l,t,wide?99:75,wide?131:104,'#bc9834');
+   rect(wide?153:114,wide?413:609,wide?288:244,wide?109:90,'#8c7e58');
+   rect(wide?451:365,t,wide?86:71,wide?131:104,'#bababa');
+   for(const x of (wide?[61,161,229,297,365,460]:[41,120,178,236,294,372])){
+    rect(x+4,y,p-8,2,'white');rect(x,y+2,p,p-2,'#573148');
+    if(wide){rect(x+2,y+56,49,49,'white');rect(x+4,y+58,45,45,'#391028')}
+   }
+   const r=detectResult(c);
+   return r&&[r.n,r.helper,r.slots.map(pair=>pair&&[...pair[0],!!pair[1]])]
+  }""",wide)
+  assert actual and actual[:2]==[4,True],actual
+  for slot,x in zip(actual[2],[61,161,229,297,365,460] if wide else [41,120,178,236,294,372]):
+   assert slot and abs(slot[0]-x)<4 and abs(slot[1]-(433 if wide else 624))<4 and abs(slot[2]-(68 if wide else 58))<3 and slot[3]==wide,actual
