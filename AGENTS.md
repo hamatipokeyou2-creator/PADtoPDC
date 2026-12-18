@@ -16,12 +16,12 @@
 ## 実装と辞書
 
 - 画面、画像認識、入力検証、PDC形式への変換、QR生成は index.html にまとまっている。recognize、readSettings、validateInputs、fillDefaults、build、generate を起点に確認する。
-- 新キャラクター実装時は管理者が dictionary.png と dictionary.json を一緒に更新する。利用者が配布辞書に追加する機能は設けない。既存の端末内学習と配布辞書を区別する。
-- 辞書更新時は図鑑番号とタイル位置、件数、最大番号、更新日、画像のSHA-256とJSONのsha256の一致を確認する。新旧キャラクター双方の候補を検証する。
+- 画像辞書はschema 2の dictionary.json と dictionary-pages/NNN.png（100体・2400×24px）で管理する。旧 dictionary.png は移行互換用であり、辞書更新対象外。新キャラクター実装時は変更ページとJSONのみを同一コミットにまとめる。利用者が配布辞書に追加する機能は設けない。既存の端末内学習と配布辞書を区別する。
+- 辞書更新時は `MUSE_DICTIONARY_INSTRUCTIONS.md` と `tools/update_dictionary.py` を使用する。図鑑番号とタイル位置、件数、最大番号、更新日、各PNGのSHA-256、集約SHA-256、配布元のページ別Git blob SHAを検証する。既存ID消失時は保留。新旧キャラクター双方の候補を検証する。
 
 ## 変更前後の確認と公開
 
-1. リポジトリ直下で Python Playwright と Chromium を使い、`python tests/results.py` で合成画像の回帰テストを行える。変更前と変更後に同じ条件で動作テストを行う。静的HTTPサーバーで配信し、辞書の読み込みを確認する。
+1. リポジトリ直下で Python Playwright と Chromium を使い、`python tests/results.py` で合成画像の回帰テストを行える。変更前と変更後に同じ条件で動作テストを行う。静的HTTPサーバーで配信し、辞書の読み込みを確認する。辞書更新時は `python tests/dictionary_pages.py` と `node tests/dictionary_loader.cjs` も実行する。
 2. 認識変更時はiPhone・iPadの同じ編成画像で各枠の第一候補、Lv、＋値を正解と照合し、改善と退行を記録する。最大表示、空き枠、赤い×、助っ人も含める。
 3. 修正時のQR更新、不備表示、一括補完、PDC取り込み結果を確認する。実施できなかった項目は明記する。
 4. GitHubの対象ブランチに意図した差分が反映されたことを確認する。公開後は https://hamatipokeyou2-creator.github.io/PADtoPDC/ で変更内容と辞書の読み込みを確認し、GitHubへの反映とPagesの公開状況を分けて報告する。

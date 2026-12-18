@@ -10,7 +10,7 @@
 <p id="qrstatus" role="status" class="muted">編成画像を選択すると、ここにQRコードが表示されます。</p>
 <img style="-webkit-touch-callout:default" id="qrimg" alt="PDCに読み込む編成のQRコード">
 <p id="photoHint" class="muted">QR画像を<span class="phone">長押し</span><span class="pc">右クリック</span>して保存し、PDCで読み込んでください。</p>
-<details id="qrOptions"><summary>PDCで読み込めないとき</summary><label>QRの模様 <select id="mask394" style="font-size:16px;padding:8px"><option value="auto">自動（推奨）</option><option value="1">マスク1</option><option value="4">マスク4</option><option value="6">マスク6</option><option value="0">マスク0</option><option value="3">マスク3</option><option value="5">マスク5</option><option value="7">マスク7</option><option value="2">マスク2</option><option value="">各方式の元の設定</option></select></label><p class="muted">読み込めないときは模様を変えて保存してください。編成の値と記録順は変わりません。</p><button type="button" id="reorder">同じ編成で記録順を変更</button><label>生成方式<br><select id="qrmode" style="font-size:16px;padding:8px;max-width:100%"><option value="J2">標準</option><option value="W2">記録順 B</option><option value="I2">記録順 C</option><option value="A2">記録順 D</option><option value="M2B">旧方式 B</option><option value="M2">旧方式 A</option><option value="L0">予備1</option><option value="L5">予備2</option></select></label><p id="adjust39" class="muted"></p><p><a id="original393" hidden>元のサイズで画像を保存</a></p></details></section><footer>v3.9.15・非公式のファン制作補助ツール。ゲーム画像の権利は各権利者に帰属します。画像辞書の参照元：<a href="https://github.com/Mapaler/PADDashFormation">P&amp;D Dash Formation</a>。スクリーンショットは外部に送信しません。</footer></main><script>
+<details id="qrOptions"><summary>PDCで読み込めないとき</summary><label>QRの模様 <select id="mask394" style="font-size:16px;padding:8px"><option value="auto">自動（推奨）</option><option value="1">マスク1</option><option value="4">マスク4</option><option value="6">マスク6</option><option value="0">マスク0</option><option value="3">マスク3</option><option value="5">マスク5</option><option value="7">マスク7</option><option value="2">マスク2</option><option value="">各方式の元の設定</option></select></label><p class="muted">読み込めないときは模様を変えて保存してください。編成の値と記録順は変わりません。</p><button type="button" id="reorder">同じ編成で記録順を変更</button><label>生成方式<br><select id="qrmode" style="font-size:16px;padding:8px;max-width:100%"><option value="J2">標準</option><option value="W2">記録順 B</option><option value="I2">記録順 C</option><option value="A2">記録順 D</option><option value="M2B">旧方式 B</option><option value="M2">旧方式 A</option><option value="L0">予備1</option><option value="L5">予備2</option></select></label><p id="adjust39" class="muted"></p><p><a id="original393" hidden>元のサイズで画像を保存</a></p></details></section><footer>v3.9.16・非公式のファン制作補助ツール。ゲーム画像の権利は各権利者に帰属します。画像辞書の参照元：<a href="https://github.com/Mapaler/PADDashFormation">P&amp;D Dash Formation</a>。スクリーンショットは外部に送信しません。</footer></main><script>
 /* ZXing core 3.2.1 (ZXing authors), converted to JavaScript with TeaVM 0.11.0.
 Apache License 2.0
 
@@ -2580,31 +2580,113 @@ async function openAtlas(bytes){
  try{await loadPacked(await loadImage(url));packedSrc=url}
  catch(e){URL.revokeObjectURL(url);throw e}
 }
+// Schema 2 stores one 100-card row per PNG. The manifest hash identifies a
+// complete version; never switch the live cache until every changed page is verified.
+const HEX256=/^[a-f0-9]{64}$/;
+function validDictionaryMeta(m){
+ if(!m||!HEX256.test(m.sha256))return false;
+ if(m.schema===1)return true;
+ if(m.schema!==2||m.tile_size!==24||m.columns!==100||
+    !Number.isInteger(m.max_id)||m.max_id<1||m.max_id>999999||
+    !Number.isInteger(m.count)||m.count<1||m.count>m.max_id)return false;
+ const total=Math.ceil(m.max_id/100), hashes=m.image_pages;
+ return !!hashes&&Object.keys(hashes).length===total&&
+  Array.from({length:total},(_,i)=>HEX256.test(hashes[i+1])).every(Boolean);
+}
+async function dictionaryMeta(){
+ return fetch('dictionary.json',{cache:'no-cache',signal:AbortSignal.timeout?.(5000)})
+  .then(r=>r.ok?r.json():null).then(m=>validDictionaryMeta(m)?m:null).catch(()=>null);
+}
+async function hexHash(bytes){
+ if(!globalThis.crypto?.subtle)throw Error('画像辞書のハッシュを確認できません');
+ return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+}
+async function verifyPageManifest(meta){
+ if(!validDictionaryMeta(meta)||meta.schema!==2)throw Error('分割辞書の形式が不正です');
+ const order=Array.from({length:Math.ceil(meta.max_id/100)},(_,i)=>meta.image_pages[i+1]);
+ if(await hexHash(new TextEncoder().encode(order.join('\n')))!==meta.sha256)throw Error('分割辞書の更新情報が一致しません');
+ return order;
+}
+function reusableDictionary(record){
+ const m=record?.meta;
+ if(!validDictionaryMeta(m))return false;
+ return m.schema===2?Array.isArray(record.pages)&&record.pages.length===Math.ceil(m.max_id/100)&&
+   record.pages.every(b=>b instanceof ArrayBuffer):record.bytes instanceof ArrayBuffer;
+}
+async function downloadDictionaryPages(meta,cached){
+ const hashes=await verifyPageManifest(meta), pages=new Array(hashes.length);
+ let next=0, completed=0;
+ const old=reusableDictionary(cached)&&cached.meta.schema===2?cached:null;
+ async function worker(){
+  while(next<hashes.length){
+   const i=next++, hash=hashes[i];
+   let bytes=old?.meta.image_pages[i+1]===hash?old.pages[i]:null;
+   if(bytes&&await hexHash(bytes)!==hash)bytes=null;
+   if(!bytes){
+    const path='dictionary-pages/'+String(i+1).padStart(3,'0')+'.png?v='+hash;
+    const response=await fetch(path,{signal:AbortSignal.timeout?.(20000)});
+    if(!response.ok)throw Error('辞書ページ '+(i+1)+' HTTP '+response.status);
+    bytes=await response.arrayBuffer();
+    if(await hexHash(bytes)!==hash)throw Error('辞書ページ '+(i+1)+' のハッシュが一致しません');
+   }
+   pages[i]=bytes;
+   progress.textContent='画像辞書を準備中 '+(++completed)+'/'+hashes.length+' ページ';
+  }
+ }
+ const results=await Promise.allSettled(Array.from({length:Math.min(6,hashes.length)},worker));
+ const failed=results.find(r=>r.status==='rejected');
+ if(failed)throw failed.reason;
+ return pages;
+}
+async function openPagedAtlas(meta,pages){
+ const hashes=await verifyPageManifest(meta);
+ if(pages.length!==hashes.length)throw Error('辞書ページ数が不正です');
+ const cv=canvas(100*N,N*pages.length),cx=cv.getContext('2d');
+ try{
+  for(let i=0;i<pages.length;i++){
+   if(await hexHash(pages[i])!==hashes[i])throw Error('保存された辞書ページのハッシュが一致しません');
+   const page=await fromBlob(new Blob([pages[i]],{type:'image/png'}));
+   if(page.width!==100*N||page.height!==N)throw Error('辞書ページ '+(i+1)+' の寸法が不正です');
+   cx.drawImage(page,0,i*N);
+  }
+  // Keep the original recognition and candidate preview atlas format.
+  await loadPacked(cv);
+  if(packedIds.length!==meta.count||packedIds[packedIds.length-1]!==meta.max_id)throw Error('辞書の件数・最大番号が一致しません');
+  const blob=await new Promise((resolve,reject)=>cv.toBlob(b=>b?resolve(b):reject(Error('辞書画像の結合に失敗しました')),'image/png'));
+  if(packedSrc.startsWith('blob:'))URL.revokeObjectURL(packedSrc);
+  packedSrc=URL.createObjectURL(blob);
+ }finally{cv.width=cv.height=1}
+}
 async function getAtlas(){
  const [cached,meta]=await Promise.all([
-  Promise.race([storedDictionary(),new Promise(r=>setTimeout(r,2500))]).catch(()=>null),
-  fetch('dictionary.json',{cache:'no-cache',signal:AbortSignal.timeout?.(5000)})
-   .then(r=>r.ok?r.json():null).then(m=>/^[a-f0-9]{64}$/.test(m?.sha256)?m:null).catch(()=>null)
+  Promise.race([storedDictionary(),new Promise(r=>setTimeout(r,5000))]).catch(()=>null),
+  dictionaryMeta()
  ]);
  const useCache=async label=>{
   progress.textContent='端末の辞書を開いています…';
-  await openAtlas(cached.bytes);
+  if(cached.meta.schema===2)await openPagedAtlas(cached.meta,cached.pages);
+  else await openAtlas(cached.bytes);
   return [cached.meta,label];
  };
- const reusable=cached?.bytes instanceof ArrayBuffer && cached.meta?.sha256;
+ const reusable=reusableDictionary(cached);
  if(reusable&&(!meta||cached.meta.sha256===meta.sha256)){
   try{return await useCache(meta?'端末保存済み':'更新確認不可・保存版を使用')}catch{}
  }
  try{
-  const bytes=await (await dictionaryBlob(meta)).arrayBuffer();
-  if(meta&&globalThis.crypto?.subtle){
-   const hash=await crypto.subtle.digest('SHA-256',bytes);
-   if(Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')!==meta.sha256)throw Error('更新情報と画像が一致しません');
+  let record;
+  if(meta?.schema===2){
+   const pages=await downloadDictionaryPages(meta,cached);
+   await openPagedAtlas(meta,pages);
+   record={meta,pages};
+  }else{
+   const bytes=await (await dictionaryBlob(meta)).arrayBuffer();
+   if(meta&&globalThis.crypto?.subtle&&await hexHash(bytes)!==meta.sha256)throw Error('更新情報と画像が一致しません');
+   await openAtlas(bytes);
+   record={meta,bytes};
   }
-  await openAtlas(bytes);
   if(meta){
    try{
-    await Promise.race([storedDictionary({meta,bytes}),new Promise((_,reject)=>setTimeout(reject,3500))]);
+    await Promise.race([storedDictionary(record),new Promise((_,reject)=>setTimeout(reject,5000))]);
     return [meta,'端末に保存しました'];
    }catch{}
   }
@@ -2614,13 +2696,15 @@ async function getAtlas(){
   throw e;
  }
 }
+let loadedDictionaryHash=null;
 
 async function start(){
  progress.textContent='画像辞書の準備中…';
  const seeds=Promise.allSettled(SEEDS.map(async s=>[s.kind,s.id,await loadImage(s.src)])).then(items=>{for(const item of items)if(item.status==="fulfilled")addSeed(...item.value)}).catch(()=>{});
  const [meta,notice]=await getAtlas();
+ loadedDictionaryHash=meta?.sha256??null;
  await seeds; await Promise.race([initDB(),new Promise(r=>setTimeout(r,1500))]);
- $('dictionaryinfo').textContent=meta?.updated_at ? `収録範囲：No.${meta.max_id}まで（${meta.updated_at.slice(0,10)}）` : '画像辞書を読み込みました。';
+ $('dictionaryinfo').textContent=meta?.updated_at ? `収録範囲：No.${meta.max_id}まで（${new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(meta.updated_at))}）` : '画像辞書を読み込みました。';
  $('dictionaryinfo').textContent+=' · '+notice;
  $('imagefile').disabled=false;
 }
@@ -2648,7 +2732,7 @@ function enableUpdates(ready){
   for(let i=0;i<3;i++)if(a[i]!==b[i])return a[i]>b[i];
   return false;
  }
- async function check(){
+ async function check(checkDictionary=true){
   if(checking||!idle())return;
   checking=true;
   const controller=new AbortController();
@@ -2659,12 +2743,20 @@ function enableUpdates(ready){
    const {version}=await response.json();
    // A CDN may still serve old HTML immediately after deployment.
    const elapsed=Date.now()-lastAttempt;
-   if(!newer(version)||(version===url.searchParams.get('v')&&elapsed>=0&&elapsed<60000))return;
+   const appUpdate=newer(version)&&!(version===url.searchParams.get('v')&&elapsed>=0&&elapsed<60000);
    await ready; // Let an in-progress dictionary save finish before navigating.
    if(!idle())return;
+   let dictionaryUpdate=null;
+   if(!appUpdate&&checkDictionary){
+    const meta=await dictionaryMeta();
+    if(meta&&meta.sha256!==loadedDictionaryHash&&
+      !(meta.sha256===url.searchParams.get('_dict')&&elapsed>=0&&elapsed<60000))dictionaryUpdate=meta.sha256;
+   }
+   if((!appUpdate&&!dictionaryUpdate)||!idle())return;
    lastAttempt=Date.now();
    const target=new URL(location.href);
-   target.searchParams.set('v',version);
+   if(appUpdate)target.searchParams.set('v',version);
+   if(dictionaryUpdate)target.searchParams.set('_dict',dictionaryUpdate);
    target.searchParams.set('_auto',String(lastAttempt));
    location.replace(target.href);
   }catch{
@@ -2676,8 +2768,8 @@ function enableUpdates(ready){
  }
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
  window.addEventListener('pageshow',event=>{if(event.persisted)check()});
- window.addEventListener('online',check);
- check();
+ window.addEventListener('online',()=>check());
+ check(false);
 }
 enableUpdates(startup);
 

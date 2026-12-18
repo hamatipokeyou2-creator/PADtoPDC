@@ -7,6 +7,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 current = json.loads(Path('version.json').read_text())['version']
+dictionary = json.loads(Path('dictionary.json').read_text())
 html = Path('index.html').read_text()
 assert '<footer>v' + current + '・' in html
 server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), http.server.SimpleHTTPRequestHandler)
@@ -44,7 +45,12 @@ def run(p, engine):
     page.wait_for_url('**/*_auto=*', timeout=30000)
     ready()
     assert page.evaluate("()=>request(db.transaction('learn').objectStore('learn').count())")==1
-    assert sum('/dictionary.png' in u for u in requests)==1, requests
+    if dictionary['schema']==2:
+        pages=[u for u in requests if '/dictionary-pages/' in u]
+        assert len(pages)==len(dictionary['image_pages']), (len(pages),len(dictionary['image_pages']))
+        assert not any('/dictionary.png' in u for u in requests),requests
+    else:
+        assert sum('/dictionary.png' in u for u in requests)==1, requests
     # Editing while the version request is in flight must prevent navigation.
     def update(route):
         page.evaluate("()=>document.dispatchEvent(new Event('input'))")
