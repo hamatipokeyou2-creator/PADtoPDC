@@ -10,7 +10,7 @@
 <p id="qrstatus" role="status" class="muted">編成画像を選択すると、ここにQRコードが表示されます。</p>
 <img style="-webkit-touch-callout:default" id="qrimg" alt="PDCに読み込む編成のQRコード">
 <p id="photoHint" class="muted">QR画像を<span class="phone">長押し</span><span class="pc">右クリック</span>して保存し、PDCで読み込んでください。</p>
-<details id="qrOptions"><summary>PDCで読み込めないとき</summary><label>QRの模様 <select id="mask394" style="font-size:16px;padding:8px"><option value="auto">自動（推奨）</option><option value="1">マスク1</option><option value="4">マスク4</option><option value="6">マスク6</option><option value="0">マスク0</option><option value="3">マスク3</option><option value="5">マスク5</option><option value="7">マスク7</option><option value="2">マスク2</option><option value="">各方式の元の設定</option></select></label><p class="muted">読み込めないときは模様を変えて保存してください。編成の値と記録順は変わりません。</p><button type="button" id="reorder">同じ編成で記録順を変更</button><label>生成方式<br><select id="qrmode" style="font-size:16px;padding:8px;max-width:100%"><option value="J2">標準</option><option value="W2">記録順 B</option><option value="I2">記録順 C</option><option value="A2">記録順 D</option><option value="M2B">旧方式 B</option><option value="M2">旧方式 A</option><option value="L0">予備1</option><option value="L5">予備2</option></select></label><p id="adjust39" class="muted"></p><p><a id="original393" hidden>元のサイズで画像を保存</a></p></details></section><footer>v3.9.13・非公式のファン制作補助ツール。ゲーム画像の権利は各権利者に帰属します。画像辞書の参照元：<a href="https://github.com/Mapaler/PADDashFormation">P&amp;D Dash Formation</a>。スクリーンショットは外部に送信しません。</footer></main><script>
+<details id="qrOptions"><summary>PDCで読み込めないとき</summary><label>QRの模様 <select id="mask394" style="font-size:16px;padding:8px"><option value="auto">自動（推奨）</option><option value="1">マスク1</option><option value="4">マスク4</option><option value="6">マスク6</option><option value="0">マスク0</option><option value="3">マスク3</option><option value="5">マスク5</option><option value="7">マスク7</option><option value="2">マスク2</option><option value="">各方式の元の設定</option></select></label><p class="muted">読み込めないときは模様を変えて保存してください。編成の値と記録順は変わりません。</p><button type="button" id="reorder">同じ編成で記録順を変更</button><label>生成方式<br><select id="qrmode" style="font-size:16px;padding:8px;max-width:100%"><option value="J2">標準</option><option value="W2">記録順 B</option><option value="I2">記録順 C</option><option value="A2">記録順 D</option><option value="M2B">旧方式 B</option><option value="M2">旧方式 A</option><option value="L0">予備1</option><option value="L5">予備2</option></select></label><p id="adjust39" class="muted"></p><p><a id="original393" hidden>元のサイズで画像を保存</a></p></details></section><footer>v3.9.14・非公式のファン制作補助ツール。ゲーム画像の権利は各権利者に帰属します。画像辞書の参照元：<a href="https://github.com/Mapaler/PADDashFormation">P&amp;D Dash Formation</a>。スクリーンショットは外部に送信しません。</footer></main><script>
 /* ZXing core 3.2.1 (ZXing authors), converted to JavaScript with TeaVM 0.11.0.
 Apache License 2.0
 
@@ -2609,10 +2609,62 @@ async function start(){
  $('dictionaryinfo').textContent+=' · '+notice;
  $('imagefile').disabled=false;
 }
-start().catch(e=>{
+const startup=start().catch(e=>{
  progress.textContent='画像辞書を開けませんでした。'+e.message;
  const retry=document.createElement('button');retry.textContent='再試行';retry.onclick=()=>location.reload();$('dictionaryinfo').append(retry);
 });
+
+// Keep update checks independent of the dictionary and local training data.
+function enableUpdates(ready){
+ if(!/^https?:$/.test(location.protocol))return;
+ const current=document.querySelector('footer').textContent.match(/^v(\d+\.\d+\.\d+)・/)[1];
+ const url=new URL(location.href);
+ let lastAttempt=Number(url.searchParams.get('_auto'));
+ let checking=false,edited=false,picking=false;
+ const file=$('imagefile');
+ file.addEventListener('click',()=>{picking=true});
+ file.addEventListener('cancel',()=>{picking=false});
+ file.addEventListener('change',()=>{picking=false;if(file.files.length)edited=true});
+ document.addEventListener('input',()=>{edited=true});
+ const idle=()=>!document.hidden&&!edited&&!picking&&!image&&!busy&&!calibrating;
+ function newer(version){
+  if(typeof version!=='string'||!/^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(version))return false;
+  const a=version.split('.').map(Number),b=current.split('.').map(Number);
+  for(let i=0;i<3;i++)if(a[i]!==b[i])return a[i]>b[i];
+  return false;
+ }
+ async function check(){
+  if(checking||!idle())return;
+  checking=true;
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),5000);
+  try{
+   const response=await fetch('version.json?t='+Date.now(),{cache:'no-store',signal:controller.signal});
+   if(!response.ok)return;
+   const {version}=await response.json();
+   // A CDN may still serve old HTML immediately after deployment.
+   const elapsed=Date.now()-lastAttempt;
+   if(!newer(version)||(version===url.searchParams.get('v')&&elapsed>=0&&elapsed<60000))return;
+   await ready; // Let an in-progress dictionary save finish before navigating.
+   if(!idle())return;
+   lastAttempt=Date.now();
+   const target=new URL(location.href);
+   target.searchParams.set('v',version);
+   target.searchParams.set('_auto',String(lastAttempt));
+   location.replace(target.href);
+  }catch{
+   // Offline or invalid metadata: keep the current page usable.
+  }finally{
+   clearTimeout(timer);
+   checking=false;
+  }
+ }
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+ window.addEventListener('pageshow',event=>{if(event.persisted)check()});
+ window.addEventListener('online',check);
+ check();
+}
+enableUpdates(startup);
 
 async function dictionaryBlob(meta){
  const url=meta?.sha256 ? 'dictionary.png?v='+encodeURIComponent(meta.sha256) : 'dictionary.png';
