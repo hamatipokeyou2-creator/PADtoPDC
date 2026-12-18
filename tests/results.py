@@ -196,3 +196,16 @@ with sync_playwright() as p:
   assert actual and actual[:2]==[4,True],actual
   for slot,x in zip(actual[2],[61,161,229,297,365,460] if wide else [41,120,178,236,294,372]):
    assert slot and abs(slot[0]-x)<4 and abs(slot[1]-(433 if wide else 624))<4 and abs(slot[2]-(68 if wide else 58))<3 and slot[3]==wide,actual
+ # Sparse artwork should match a gray composite even at the first pass.
+ blades=t.evaluate("""async()=>{
+  const atlas=await loadImage(packedSrc);
+  return [13711,13725].map(id=>{
+   const n=id-1,c=canvas(24,24),ctx=c.getContext('2d');
+   ctx.fillStyle='#4c4c4c';ctx.fillRect(0,0,24,24);
+   ctx.drawImage(atlas,n%100*24,Math.floor(n/100)*24,24,24,0,0,24,24);
+   return ['main','result','assist'].map(kind=>atlasMatch(c,kind,kind==='assist')[0]);
+  });
+ }""")
+ for expected,hits in zip([13711,13725],blades):
+  assert all(hit==expected and distance<.01 for hit,distance in hits),hits
+ assert not errors,errors

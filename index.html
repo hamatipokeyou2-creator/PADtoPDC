@@ -10,7 +10,7 @@
 <p id="qrstatus" role="status" class="muted">編成画像を選択すると、ここにQRコードが表示されます。</p>
 <img style="-webkit-touch-callout:default" id="qrimg" alt="PDCに読み込む編成のQRコード">
 <p id="photoHint" class="muted">QR画像を<span class="phone">長押し</span><span class="pc">右クリック</span>して保存し、PDCで読み込んでください。</p>
-<details id="qrOptions"><summary>PDCで読み込めないとき</summary><label>QRの模様 <select id="mask394" style="font-size:16px;padding:8px"><option value="auto">自動（推奨）</option><option value="1">マスク1</option><option value="4">マスク4</option><option value="6">マスク6</option><option value="0">マスク0</option><option value="3">マスク3</option><option value="5">マスク5</option><option value="7">マスク7</option><option value="2">マスク2</option><option value="">各方式の元の設定</option></select></label><p class="muted">読み込めないときは模様を変えて保存してください。編成の値と記録順は変わりません。</p><button type="button" id="reorder">同じ編成で記録順を変更</button><label>生成方式<br><select id="qrmode" style="font-size:16px;padding:8px;max-width:100%"><option value="J2">標準</option><option value="W2">記録順 B</option><option value="I2">記録順 C</option><option value="A2">記録順 D</option><option value="M2B">旧方式 B</option><option value="M2">旧方式 A</option><option value="L0">予備1</option><option value="L5">予備2</option></select></label><p id="adjust39" class="muted"></p><p><a id="original393" hidden>元のサイズで画像を保存</a></p></details></section><footer>v3.9.12・非公式のファン制作補助ツール。ゲーム画像の権利は各権利者に帰属します。画像辞書の参照元：<a href="https://github.com/Mapaler/PADDashFormation">P&amp;D Dash Formation</a>。スクリーンショットは外部に送信しません。</footer></main><script>
+<details id="qrOptions"><summary>PDCで読み込めないとき</summary><label>QRの模様 <select id="mask394" style="font-size:16px;padding:8px"><option value="auto">自動（推奨）</option><option value="1">マスク1</option><option value="4">マスク4</option><option value="6">マスク6</option><option value="0">マスク0</option><option value="3">マスク3</option><option value="5">マスク5</option><option value="7">マスク7</option><option value="2">マスク2</option><option value="">各方式の元の設定</option></select></label><p class="muted">読み込めないときは模様を変えて保存してください。編成の値と記録順は変わりません。</p><button type="button" id="reorder">同じ編成で記録順を変更</button><label>生成方式<br><select id="qrmode" style="font-size:16px;padding:8px;max-width:100%"><option value="J2">標準</option><option value="W2">記録順 B</option><option value="I2">記録順 C</option><option value="A2">記録順 D</option><option value="M2B">旧方式 B</option><option value="M2">旧方式 A</option><option value="L0">予備1</option><option value="L5">予備2</option></select></label><p id="adjust39" class="muted"></p><p><a id="original393" hidden>元のサイズで画像を保存</a></p></details></section><footer>v3.9.13・非公式のファン制作補助ツール。ゲーム画像の権利は各権利者に帰属します。画像辞書の参照元：<a href="https://github.com/Mapaler/PADDashFormation">P&amp;D Dash Formation</a>。スクリーンショットは外部に送信しません。</footer></main><script>
 /* ZXing core 3.2.1 (ZXing authors), converted to JavaScript with TeaVM 0.11.0.
 Apache License 2.0
 
@@ -1855,14 +1855,17 @@ async function loadPacked(im){
 }
 function maskFor(kind,coarse){let pos=[];for(let y=4;y<21;y++)for(let x=3;x<21;x++){if(kind==='main'&&!((y>=8&&y<16)||(y<8&&x<9)))continue;if(kind==='result'&&x<17&&y>=19)continue;if(kind==='helper'&&y>=19)continue;if(coarse&&(x%2||y%2))continue;pos.push((y*N+x)*4)}return pos}
 const maskCache=Object.fromEntries([...KINDS,'result'].map(k=>[k,[maskFor(k,true),maskFor(k,false)]]));
-function queryVariants(im){let c=canvas(N,N),ctx=c.getContext('2d',{willReadFrequently:true}),out=[];for(let s of [.84,.92,1,1.08]){ctx.fillStyle='#282828';ctx.fillRect(0,0,N,N);let w=Math.round(N/s);ctx.drawImage(im,Math.floor((N-w)/2),Math.floor((N-w)/2),w,w);out.push(ctx.getImageData(0,0,N,N).data)}return out}
+// Match the gray behind the artwork, including partially transparent edges.
+const ICON_BG=76, ICON_FILL=`rgb(${ICON_BG},${ICON_BG},${ICON_BG})`;
+function onIconBackground(channel,alpha){return ICON_BG+alpha*(channel-ICON_BG)}
+function queryVariants(im,helper){let c=canvas(N,N),ctx=c.getContext('2d',{willReadFrequently:true}),out=[];for(let s of [.84,.92,1,1.08]){ctx.fillStyle=helper?'#282828':ICON_FILL;ctx.fillRect(0,0,N,N);let w=Math.round(N/s);ctx.drawImage(im,Math.floor((N-w)/2),Math.floor((N-w)/2),w,w);out.push(ctx.getImageData(0,0,N,N).data)}return out}
 // A two-pixel offset in a small result icon can change the closest match.
 // Compare shortlisted candidates at nearby offsets, including the silhouette.
 function refineIcons(im,first,body=false,main=false){
  // Each offset is a window into the same padded image.
  const side=N+4,c=canvas(side,side),ctx=c.getContext('2d',{willReadFrequently:true}),queries=[];
  for(const w of [26,28,24,30]){
-  ctx.fillStyle='#424242';ctx.fillRect(0,0,side,side);
+  ctx.fillStyle=ICON_FILL;ctx.fillRect(0,0,side,side);
   ctx.drawImage(im,(side-w)/2,(side-w)/2,w,w);
   const data=ctx.getImageData(0,0,side,side).data;
   for(const dy of [0,1,-1,2,-2])for(const dx of [0,1,-1,2,-2]){
@@ -1882,7 +1885,7 @@ function refineIcons(im,first,body=false,main=false){
   const off=i*N*N*4,ref=new Float32Array(N*N*4);
   for(const p of mask){
    const a=packed[off+p+3]/255;
-   for(let k=0;k<3;k++)ref[p+k]=66+a*(packed[off+p+k]-66);
+   for(let k=0;k<3;k++)ref[p+k]=onIconBackground(packed[off+p+k],a);
   }
   const limit=bestEight[7]??Infinity;
   let best=limit;
@@ -1907,7 +1910,9 @@ function refineIcons(im,first,body=false,main=false){
 // Score all four scales in one traversal. Alpha and coverage are common.
 function atlasMatch(im,kind,refine=false){
  if(!packed||!maskCache[kind])return [];
- const [coarse,full]=maskCache[kind], [a,b,c,d]=queryVariants(im),v=packed;
+ // Only the small helper portrait in the team editor uses the legacy mask.
+ const helper=kind==='helper';
+ const [coarse,full]=maskCache[kind], [a,b,c,d]=queryVariants(im,helper),v=packed;
  function diff(r,g,b,q,p){
   const x=r-q[p],y=g-q[p+1],z=b-q[p+2];
   return (x*x+y*y+z*z)/3;
@@ -1917,15 +1922,19 @@ function atlasMatch(im,kind,refine=false){
   const off=i*N*N*4;
   for(let j=0;j<mask.length;j++){
    const p=mask[j],t=off+p;
-   let w=v[t+3]/255;w*=w;
+   const alpha=v[t+3]/255;
+   const w=helper?alpha*alpha:1;
    if(w<.015)continue;
-   const r=v[t],g=v[t+1],bl=v[t+2];
+   const r=helper?v[t]:onIconBackground(v[t],alpha);
+   const g=helper?v[t+1]:onIconBackground(v[t+1],alpha);
+   const bl=helper?v[t+2]:onIconBackground(v[t+2],alpha);
    weight+=w;
    s0+=diff(r,g,bl,a,p)*w;
    s1+=diff(r,g,bl,b,p)*w;
    s2+=diff(r,g,bl,c,p)*w;
    s3+=diff(r,g,bl,d,p)*w;
   }
+  if(!helper)return Math.min(s0,s1,s2,s3)/mask.length;
   return Math.min(s0,s1,s2,s3)/Math.max(weight,1)+
    500*Math.max(0,1-weight/(mask.length*.55))+(weight<mask.length*.1?3000:0);
  }
