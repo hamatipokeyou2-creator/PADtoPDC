@@ -10,7 +10,7 @@
 <p id="qrstatus" role="status" class="muted">編成画像を選択すると、ここにQRコードが表示されます。</p>
 <img style="-webkit-touch-callout:default" id="qrimg" alt="PDCに読み込む編成のQRコード">
 <p id="photoHint" class="muted">QR画像を<span class="phone">長押し</span><span class="pc">右クリック</span>して保存し、PDCで読み込んでください。</p>
-<details id="qrOptions"><summary>PDCで読み込めないとき</summary><label>QRの模様 <select id="mask394" style="font-size:16px;padding:8px"><option value="auto">自動（推奨）</option><option value="1">マスク1</option><option value="4">マスク4</option><option value="6">マスク6</option><option value="0">マスク0</option><option value="3">マスク3</option><option value="5">マスク5</option><option value="7">マスク7</option><option value="2">マスク2</option><option value="">各方式の元の設定</option></select></label><p class="muted">読み込めないときは模様を変えて保存してください。編成の値と記録順は変わりません。</p><button type="button" id="reorder">同じ編成で記録順を変更</button><label>生成方式<br><select id="qrmode" style="font-size:16px;padding:8px;max-width:100%"><option value="J2">標準</option><option value="W2">記録順 B</option><option value="I2">記録順 C</option><option value="A2">記録順 D</option><option value="M2B">旧方式 B</option><option value="M2">旧方式 A</option><option value="L0">予備1</option><option value="L5">予備2</option></select></label><p id="adjust39" class="muted"></p><p><a id="original393" hidden>元のサイズで画像を保存</a></p></details></section><footer>v3.9.14・非公式のファン制作補助ツール。ゲーム画像の権利は各権利者に帰属します。画像辞書の参照元：<a href="https://github.com/Mapaler/PADDashFormation">P&amp;D Dash Formation</a>。スクリーンショットは外部に送信しません。</footer></main><script>
+<details id="qrOptions"><summary>PDCで読み込めないとき</summary><label>QRの模様 <select id="mask394" style="font-size:16px;padding:8px"><option value="auto">自動（推奨）</option><option value="1">マスク1</option><option value="4">マスク4</option><option value="6">マスク6</option><option value="0">マスク0</option><option value="3">マスク3</option><option value="5">マスク5</option><option value="7">マスク7</option><option value="2">マスク2</option><option value="">各方式の元の設定</option></select></label><p class="muted">読み込めないときは模様を変えて保存してください。編成の値と記録順は変わりません。</p><button type="button" id="reorder">同じ編成で記録順を変更</button><label>生成方式<br><select id="qrmode" style="font-size:16px;padding:8px;max-width:100%"><option value="J2">標準</option><option value="W2">記録順 B</option><option value="I2">記録順 C</option><option value="A2">記録順 D</option><option value="M2B">旧方式 B</option><option value="M2">旧方式 A</option><option value="L0">予備1</option><option value="L5">予備2</option></select></label><p id="adjust39" class="muted"></p><p><a id="original393" hidden>元のサイズで画像を保存</a></p></details></section><footer>v3.9.15・非公式のファン制作補助ツール。ゲーム画像の権利は各権利者に帰属します。画像辞書の参照元：<a href="https://github.com/Mapaler/PADDashFormation">P&amp;D Dash Formation</a>。スクリーンショットは外部に送信しません。</footer></main><script>
 /* ZXing core 3.2.1 (ZXing authors), converted to JavaScript with TeaVM 0.11.0.
 Apache License 2.0
 
@@ -1939,7 +1939,7 @@ function atlasMatch(im,kind,refine=false){
    500*Math.max(0,1-weight/(mask.length*.55))+(weight<mask.length*.1?3000:0);
  }
  // Keep only possible finalists, preserving dictionary order for ties.
- const count=refine?240:120,first=[],order=(a,b)=>a[1]-b[1];
+ const count=refine||kind==="result"?240:120,first=[],order=(a,b)=>a[1]-b[1];
  let cutoff=Infinity;
  for(let i=0;i<packedIds.length;i++){
   const distance=score(i,coarse);
@@ -1951,7 +1951,10 @@ function atlasMatch(im,kind,refine=false){
  }
  first.sort(order);first.length=Math.min(first.length,count);
  if(refine)return refineIcons(im,first);
- if(kind==='result')return refineIcons(im,first.slice(0,64),true);
+ if(kind==='result'){
+  const hits=refineIcons(im,first.slice(0,64),true);
+  return hits[0]?.[1]>.16?refineIcons(im,first,true):hits;
+ }
  const ranked=first.map(([i])=>[packedIds[i],Math.sqrt(score(i,full))/255]).sort(order);
  if(kind==='main'&&ranked[0]?.[1]>.12){
   // Check nearby offsets only for uncertain matches. Keep the original
@@ -2181,6 +2184,9 @@ function measureIcon(box,gear){
  return [ox+l+(size-side)/2,oy+t,side];
 }
 function alignResultIcons(team){
+ // A shared top edge is independent evidence of the portrait row position.
+ const frames=new Map();
+ for(const pair of team.slots)if(pair?.[0])frames.set(pair,measureIcon(pair[0],0));
  for(const pair of team.slots){
   if(!pair)continue;
   for(let j=0;j<2;j++){
@@ -2188,17 +2194,26 @@ function alignResultIcons(team){
    if(!box)continue;
    const original=resultCrop(box);
    if(j&&isDisabledAssist(original))continue;
-   const measured=measureIcon(box,j);
+   const measured=j?measureIcon(box,j):frames.get(pair);
    const [x,y,w]=box,kind=j?'assist':'main';
-   if(!j&&(!measured||Math.max(...measured.map((v,i)=>Math.abs(v-box[i])))<w*.03))continue;
+   if(!j&&measured&&Math.max(...measured.map((v,i)=>Math.abs(v-box[i])))<w*.03)continue;
    const initial=match(original,kind)[0];
    if(!initial||initial[1]<.10)continue;
    let score=initial[1];
    const candidates=j?[[x+w*.02,y+w*.05,w*1.11]]:[];
    if(measured)candidates.push(measured);
+   if(!j&&initial[1]>.12)candidates.push([x+w*.02,y+w*.06,w],[x-w*.02,y-w*.06,w]);
    for(const candidate of candidates){
     const [hit,next]=match(resultCrop(candidate),kind);
-    if(hit&&hit[1]<.115&&hit[1]+.025<initial[1]&&hit[1]<score&&(!next||next[1]-hit[1]>.014)){
+    if(!hit||hit[1]>=.115||hit[1]>=score||(next&&next[1]-hit[1]<=.014))continue;
+    const improved=hit[1]+.025<initial[1];
+    if(!j&&candidate===measured&&(improved||hit[0]===initial[0])&&
+       Math.abs(y-measured[1])>=.03*w&&
+       [...frames.values()].filter(f=>f&&Math.abs(f[1]-measured[1])<=.025*w&&Math.abs(f[2]-measured[2])<=.06*w).length>=3){
+     pair[j]=measured;
+     break;
+    }
+    if(improved){
      pair[j]=candidate;score=hit[1];
     }
    }
