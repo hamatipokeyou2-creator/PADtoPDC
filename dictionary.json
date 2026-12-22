@@ -1,9 +1,9 @@
 {
   "schema": 2,
   "source": "Mapaler/PADDashFormation/images/cards_ja",
-  "source_commit": "d9d2c8b346c55b44fd814a1b755fa7ab80297d31",
-  "updated_at": "2026-12-18T18:23:51.205265+00:00",
-  "sha256": "7167c4014048de7ad9506bb7caeb466562413679e3f8a1ebc121e47f7aba07db",
+  "source_commit": "04c37e112581dec7c2ffeee01f706005bc5f5642",
+  "updated_at": "2026-12-22T15:51:35.564893+00:00",
+  "sha256": "adfc2de97c157b64613d64437f1f759fc26563920795acee2abd719d5e181d11",
   "pages": {
     "1": "1dfdc65a363d359c3e73f9a862caba00994f1442",
     "2": "4c28ee4f87bcedfbba09c028f0fb6a6c95ae5e74",
@@ -149,10 +149,10 @@
     "142": "1b571a54029575dbaf5178f15509e151a9c79966",
     "143": "63b42ed930952bc8555256644e994f6e0f8b554a",
     "144": "652ce6d9511ccb57f562543208db1442ad9a0e48",
-    "145": "85d5c50e01dde036bdcfbd83f45e1623e601b492"
+    "145": "0498099f89fe33798e6da5fdaaed90689ff527d3"
   },
-  "max_id": 14479,
-  "count": 14453,
+  "max_id": 14489,
+  "count": 14463,
   "tile_size": 24,
   "columns": 100,
   "image_pages": {
@@ -300,6 +300,6 @@
     "142": "85699414d725382d3f4b3718c491a173dd73d59c49d3ce74ce52d04dcf6be53d",
     "143": "04a876d7dc694763beddc51ffa4ef515632ff329ad53b36207fde6bff6a9bc8f",
     "144": "c0ca2687ac274160ea6ecfb73d0a942060ff3c8b19400c3548fb50f2ab3c63fe",
-    "145": "8e1d40fb7ec75111cac806c506877f755f374a87d96ed006e56cb703b47319c4"
+    "145": "28d39bfd80cc13d957940a475bb33a914fe5a68937cf2764896644d3c82962c2"
   }
 }
